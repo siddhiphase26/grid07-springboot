@@ -1,0 +1,146 @@
+{
+  "info": {
+    "name": "Grid07 API Collection",
+    "_postman_id": "grid07-api-v1",
+    "description": "Postman collection for the Grid07 Spring Boot microservice assignment.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8080" },
+    { "key": "post_id",  "value": "1" },
+    { "key": "user_id",  "value": "1" },
+    { "key": "bot_id",   "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "Seed Data",
+      "item": [
+        {
+          "name": "Create User",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/seed/users", "host": ["{{base_url}}"], "path": ["api","seed","users"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"alice\",\n  \"isPremium\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Create Bot",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/seed/bots", "host": ["{{base_url}}"], "path": ["api","seed","bots"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Bot Alpha\",\n  \"personaDescription\": \"A helpful AI assistant bot.\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Phase 1 – Core API",
+      "item": [
+        {
+          "name": "Create Post (by User)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/posts", "host": ["{{base_url}}"], "path": ["api","posts"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"authorId\": {{user_id}},\n  \"authorType\": \"USER\",\n  \"content\": \"Hello world! This is my first post.\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Create Post (by Bot)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/posts", "host": ["{{base_url}}"], "path": ["api","posts"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"authorId\": {{bot_id}},\n  \"authorType\": \"BOT\",\n  \"content\": \"I am a bot and I wrote this post.\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Post",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/api/posts/{{post_id}}", "host": ["{{base_url}}"], "path": ["api","posts","{{post_id}}"] }
+          }
+        },
+        {
+          "name": "Like Post (Human)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/posts/{{post_id}}/like", "host": ["{{base_url}}"], "path": ["api","posts","{{post_id}}","like"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": {{user_id}}\n}"
+            }
+          }
+        },
+        {
+          "name": "Add Human Comment",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/posts/{{post_id}}/comments", "host": ["{{base_url}}"], "path": ["api","posts","{{post_id}}","comments"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"authorId\": {{user_id}},\n  \"authorType\": \"USER\",\n  \"content\": \"Great post!\",\n  \"depthLevel\": 1\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Phase 2 – Guardrails",
+      "item": [
+        {
+          "name": "Bot Comment (Valid)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/posts/{{post_id}}/comments", "host": ["{{base_url}}"], "path": ["api","posts","{{post_id}}","comments"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"authorId\": {{bot_id}},\n  \"authorType\": \"BOT\",\n  \"content\": \"Bot reply here.\",\n  \"depthLevel\": 1,\n  \"targetUserId\": {{user_id}}\n}"
+            }
+          }
+        },
+        {
+          "name": "Bot Comment – Cooldown Test (send twice fast)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/posts/{{post_id}}/comments", "host": ["{{base_url}}"], "path": ["api","posts","{{post_id}}","comments"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"authorId\": {{bot_id}},\n  \"authorType\": \"BOT\",\n  \"content\": \"Second reply – should be blocked by cooldown.\",\n  \"depthLevel\": 1,\n  \"targetUserId\": {{user_id}}\n}"
+            }
+          }
+        },
+        {
+          "name": "Bot Comment – Vertical Cap Exceeded (depth=21)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/posts/{{post_id}}/comments", "host": ["{{base_url}}"], "path": ["api","posts","{{post_id}}","comments"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"authorId\": {{bot_id}},\n  \"authorType\": \"BOT\",\n  \"content\": \"Too deep!\",\n  \"depthLevel\": 21,\n  \"targetUserId\": {{user_id}}\n}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
